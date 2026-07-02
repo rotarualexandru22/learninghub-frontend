@@ -11,12 +11,10 @@ const ResetPassword = () => {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
 
-  // Extragem token-ul folosinf JavaScript pur (Web API nativ)
+  // Extracting the JWT token 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const tokenParam = params.get("token");
-    
-    console.log("Încercare citire URL. Am găsit:", tokenParam);
 
     if (tokenParam) {
       setToken(tokenParam);
@@ -40,7 +38,6 @@ const ResetPassword = () => {
     loading.true();
 
     try {
-      // ✅ CORECTAT: Înlocuit localhost cu string dinamic bazat pe mediu
       await axios.post(`${API_BASE_URL}/api/user/reset-password/${token}`, {
         password,
       });

@@ -154,34 +154,34 @@ const VideoPlayer = ({ onViewChange }) => {
  // ⌨️ HOTKEYS IMPLEMENTATION (Space, F, ArrowLeft, ArrowRight)
 useEffect(() => {
   const handleKeyDown = (event) => {
-    // Dacă utilizatorul scrie într-un input sau textarea (ex: comentarii pe viitor), oprim hotkeys
+    // If the user is typing in an input the hotkeys are disabled
     const activeEl = document.activeElement;
     if (activeEl && (activeEl.tagName === "INPUT" || activeEl.tagName === "TEXTAREA")) return;
     
     if (!videoRef.current) return;
 
-    // Tasta F / f -> Fullscreen
+    // Key F / f -> Fullscreen
     if (event.key === "f" || event.key === "F") {
       event.preventDefault();
       handleFullscreen();
     }
-    // Tasta Space -> Play / Pause
+    // Key Space -> Play / Pause
     if (event.key === " " || event.key === "Spacebar") {
       event.preventDefault();
       togglePlay();
     }
-    // Săgeată Stânga -> Înapoi 5 secunde
+    // Arrow Left -> Back 5 seconds
     if (event.key === "ArrowLeft") {
       event.preventDefault();
-      // Ne asigurăm că nu scădem sub timpul de start al lecției curente
+      // Assuring the start time does not drop from the current lesson
       const targetTime = Math.max(videoRef.current.currentTime - 5, currentLesson.startTimestamp);
       videoRef.current.currentTime = targetTime;
       setCurrentTime(targetTime);
     }
-    // Săgeată Dreapta -> Înainte 5 secunde
+    // Arrow Right -> Forward 5 seconds
     if (event.key === "ArrowRight") {
       event.preventDefault();
-      // Ne asigurăm că nu depășim timpul de final al lecției curente
+      // Assuring the final time of the current lesson is not crossed
       const targetTime = Math.min(videoRef.current.currentTime + 5, currentLesson.endTimestamp);
       videoRef.current.currentTime = targetTime;
       setCurrentTime(targetTime);
@@ -190,7 +190,7 @@ useEffect(() => {
 
   document.addEventListener("keydown", handleKeyDown);
   return () => document.removeEventListener("keydown", handleKeyDown);
-}, [isPlaying, currentLesson, currentTime]); // 👈 Am adăugat dependințele ca React să știe exact timpii lecției curente
+}, [isPlaying, currentLesson, currentTime]); 
 
   useEffect(() => {
     if (!isPlaying) {
@@ -236,7 +236,7 @@ useEffect(() => {
     ? Math.min(Math.floor((totalSecondsWatchedInCurrent / currentLessonTotalDuration) * 100), 100)
     : 0;
 
-  // Calcul dinamic pentru stilul bării ca pe YouTube (stânga verde, dreapta gri transparent)
+  // Dynamic math for bar style
    const progressTrackStyle = {
     background: `linear-gradient(to right, var(--primary) 0%, var(--primary) ${progressPercentage}%, rgba(255,255,255,0.2) ${progressPercentage}%, rgba(255,255,255,0.2) 100%)`
   };
@@ -277,7 +277,7 @@ useEffect(() => {
             {/* Control HUD */}
             <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/90 via-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 space-y-3 z-10">
               
-              {/* 📺 BARA STIL YOUTUBE (VERDE / GRI IN FATĂ) */}
+              {/* Progression bar*/}
               <input 
                 type="range"
                 min="0"
@@ -295,7 +295,7 @@ useEffect(() => {
                     {isPlaying ? <Pause className="w-4 h-4 fill-white" /> : <Play className="w-4 h-4 fill-white" />}
                   </button>
                   
-                  {/* 🔊 ZONE VOLUM CURĂȚATĂ COMPLET DE FUNDALUL VERDE TRANDAFIRIU */}
+                  {/* Zone volume*/}
                   <div className="flex items-center gap-1 group/volume h-8">
                     <button onClick={toggleMute} className="p-2 rounded-lg bg-white/10 hover:bg-white/20 border-none cursor-pointer text-white flex items-center justify-center">
                       {isMuted ? <VolumeX className="w-4 h-4 text-red-400" /> : <Volume2 className="w-4 h-4" />}

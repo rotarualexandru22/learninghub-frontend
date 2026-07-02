@@ -21,14 +21,15 @@ import ResetPassword from './pages/ResetPassword';
 import StudentConsole from './pages/StudentConsole';
 import VideoPlayer from './pages/VideoPlayer';
 import NotFound from './pages/NotFound';
+import AdminPanel from './components/dashboard/AdminPanel';
 
 const AppContent = () => {
-  // Starea pentru memorarea cursului activ selectat de student (Persistă corect acum)
+  // State for remembering active course selected by the student
   const [selectedCourseId, setSelectedCourseId] = useState(() => {
     return localStorage.getItem("learninghub_selected_course") || null;
   });
 
-  // Sincronizare inițială cu URL-ul din browser la refresh
+  // Initial synchronization with browser's URL
   const [currentView, setCurrentView] = useState(() => {
     const path = window.location.pathname;
     if (path === '/' || path === '') return 'home';
@@ -45,16 +46,16 @@ const AppContent = () => {
     window.scrollTo(0, 0); 
   }, [currentView]);
 
-  // ✅ REPARAT DE DEFINITIV: Acum salvează activ ID-ul în localStorage sau îl curăță la ieșire
+  // Fixed: Saves ID in localStorage or clears it at exit
   const handleNavigate = (view, courseId = null) => {
     setCurrentView(view);
     
     if (courseId) {
       setSelectedCourseId(courseId);
-      localStorage.setItem("learninghub_selected_course", courseId); // 💾 Salvare persistentă în browser!
+      localStorage.setItem("learninghub_selected_course", courseId); 
     } else if (view === 'dashboard' || view === 'home') {
-      // Dacă studentul iese voluntar din player, opțional putem curăța localStorage-ul
-      // Sfat: o lăsăm așa momentan pentru ca refresh-ul să fie ultra-stabil
+      
+      // 
     }
     
     const targetPath = view === 'home' ? '/' : `/${view}`;
@@ -99,7 +100,7 @@ const AppContent = () => {
               onViewChange={handleNavigate} 
               setSelectedCourseId={(id) => {
                 setSelectedCourseId(id);
-                localStorage.setItem("learninghub_selected_course", id); // 💾 Fix și pentru apelul direct din PopularCourses
+                localStorage.setItem("learninghub_selected_course", id); 
               }}
             />
             <Gamification />
@@ -122,9 +123,7 @@ const AppContent = () => {
         {/* VIEW C: SECURE INSTITUTIONAL ADMIN PANEL */}
         {currentView === 'admin' && (
           <div className="animate-fade-in">
-            <div className="pt-32 text-center text-muted-foreground font-mono">
-              Admin terminal system active. Awaiting template injection...
-            </div>
+            <AdminPanel />
           </div>
         )}
 
@@ -140,13 +139,13 @@ const AppContent = () => {
               onViewChange={handleNavigate} 
               setSelectedCourseId={(id) => {
                 setSelectedCourseId(id);
-                localStorage.setItem("learninghub_selected_course", id); // 💾 Fix și pentru apelul din StudentConsole
+                localStorage.setItem("learninghub_selected_course", id); 
               }} 
             />
           </div>
         )}
 
-        {/* VIEW F: ANTI-SKIP CORE VIDEO STREAMS PLAYER (REPARAT INTEGRAL SINCRO) */}
+        {/* VIEW F: ANTI-SKIP CORE VIDEO STREAMS PLAYER */}
         {currentView === 'video-player' && (
           <div className="animate-fade-in">
             <VideoPlayer 

@@ -66,15 +66,15 @@ const Testimonials = () => {
   const cardsPerPage = 3;
   const totalPages = Math.ceil(testimonials.length / cardsPerPage);
 
-  // 🚨 LOGICA TOUCHSCREEN DETECTIE SWIPE (Fără librării externe)
+  // TOUCHSCREEN SWIPE
   const [touchStart, setTouchStart] = useState(null);
   const [touchEnd, setTouchEnd] = useState(null);
 
-  // Distanța minimă în pixeli ca să considerăm mișcarea un swipe valid
+  // Minimum distance in pixels to consider the movement of a swipe
   const minSwipeDistance = 50;
 
   const handleTouchStart = (e) => {
-    setTouchEnd(null); // Resetăm finalul ca să evităm bug-urile de dublu tap
+    setTouchEnd(null); // Resetting the final to avoid double tap bugs
     setTouchStart(e.targetTouches[0].clientX);
   };
 
@@ -127,7 +127,7 @@ const Testimonials = () => {
             </p>
           </div>
 
-          {/* Săgeți de Navigare: HIDDEN pe mobil (unde se dă swipe), vizibile doar de la sm în sus */}
+          {/* Hidden arrows on mobile*/}
           <div className="hidden sm:flex items-center gap-3 self-end">
             <button
               onClick={handlePrev}
@@ -146,7 +146,7 @@ const Testimonials = () => {
           </div>
         </div>
 
-        {/* Testimonial Grid container cu Evenimente de Touch legate pentru Mobil */}
+        {/* Testimonial Grid container with touch events for mobile */}
         <div 
           key={currentPage} 
           onTouchStart={handleTouchStart}
@@ -196,7 +196,7 @@ const Testimonials = () => {
           ))}
         </div>
 
-        {/* Indicatori interactivi (Liniuțele de jos) */}
+        {/* nteractive indicators (below testimonials) */}
         <div className="flex justify-center pt-8">
           <div className="flex gap-2">
             {[...Array(totalPages)].map((_, index) => (

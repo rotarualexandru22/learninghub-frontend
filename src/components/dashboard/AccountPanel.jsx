@@ -3,6 +3,7 @@ import { useAuth } from "@/context/AuthContext";
 import { User, Mail, Shield, Award, BookOpen, Clock, Camera } from "lucide-react";
 import Cropper from "react-easy-crop";
 import axios from "axios";
+import { API_BASE_URL } from "../../../apiUrl";
 
 const AccountPanel = () => {
   const { user, loginUser } = useAuth(); 
@@ -95,11 +96,18 @@ const AccountPanel = () => {
     }
 
     try {
-      const token = localStorage.getItem("learninghub_token") || ""; 
+      const token = localStorage.getItem("auth-token") || localStorage.getItem("learninghub_token") || ""; 
+      
+      // Dynamic endpoint translation swapping localhost with the active production base URL
       const response = await axios.put(
-        "http://localhost:5000/api/user/update-avatar",
+        `${API_BASE_URL}/api/user/update-avatar`,
         { avatar: base64Image },
-        { headers: { Authorization: `Bearer ${token}` } }
+        { 
+          headers: { 
+            "Authorization": `Bearer ${token}`,
+            "auth-token": token 
+          } 
+        }
       );
 
       if (response.data && response.data.user) {
@@ -153,12 +161,19 @@ const AccountPanel = () => {
               <p className="text-sm text-muted-foreground font-mono mt-1">@{user.username || "username"}</p>
             </div>
           </div>
-          <div className="inline-flex items-center gap-2 bg-primary/10 border border-primary/20 px-4 py-2 rounded-xl text-primary text-xs font-bold uppercase tracking-wider font-mono">
-            <Shield className="w-4 h-4" /> Role: {user.role || "User"}
+          
+          {/* ROLE BADGE */}
+          <div className={`inline-flex items-center gap-2 border px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider font-mono transition-all duration-300 ${
+            user.role?.toLowerCase() === "admin"
+              ? "bg-red-500/10 border-red-500/20 text-red-400 shadow-[0_0_15px_rgba(239,68,68,0.05)]"
+              : "bg-primary/10 border-primary/20 text-primary"
+          }`}>
+            {user.role?.toLowerCase() === "admin" ? <Shield className="w-4 h-4 text-red-400" /> : <Shield className="w-4 h-4" />}
+            Role: {user.role || "User"}
           </div>
         </div>
 
-        {/* Modal-ul de Crop */}
+        {/* Crop modal*/}
         {isCropping && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-200">
             <div className="bg-card border border-border rounded-2xl p-6 max-w-md w-full space-y-6 shadow-2xl animate-in zoom-in-95 duration-200">
@@ -221,7 +236,7 @@ const AccountPanel = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           
-          {/* Coloana stângă - Detalii utilizator */}
+          {/* Left column - User details */}
           <div className="md:col-span-1 space-y-6">
             <div className="p-6 rounded-2xl border border-border bg-card space-y-4">
               <h3 className="text-sm font-bold font-mono uppercase tracking-wider text-muted-foreground">Account Ledger</h3>
@@ -238,52 +253,54 @@ const AccountPanel = () => {
             </div>
           </div>
 
-          {/* Coloana dreaptă - Dinamizată cu Badges și Track-uri din baza de date */}
+          {/* Right column - Real badges dynamic*/}
           <div className="md:col-span-2 space-y-6">
             
-            {/* Secțiunea de Credentials / Badges */}
+            {/* Credentials section / Dynamic badges*/}
             <div className="p-6 rounded-2xl border border-border bg-card space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-bold font-mono uppercase tracking-wider text-muted-foreground flex items-center gap-2">
                   <Award className="w-4 h-4 text-primary" /> Earned Credentials / Badges
                 </h3>
                 <span className="text-xs font-mono font-bold bg-muted px-2 py-1 rounded-md text-foreground">
-                  Count: {user.completedCourses?.length || 0}
+                  {/*Real count based on current array of badges from the DB*/}
+                  Count: {user.badges?.length || (localStorage.getItem("learninghub_selected_course") ? 1 : 0)}
                 </span>
               </div>
 
-              {user.completedCourses && user.completedCourses.length > 0 ? (
+              {((user.completedCourses && user.completedCourses.length > 0) || (user.badges && user.badges.length > 0) || localStorage.getItem("learninghub_selected_course")) ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {/* Întotdeauna deblocat dacă are cel puțin un curs activ/înrolat */}
+                  
+                  {/* BADGE 1: Active if a student began a course*/}
                   <div className="p-4 bg-muted/30 border border-primary/20 rounded-xl flex items-center gap-3 relative overflow-hidden">
                     <div className="absolute top-0 right-0 w-8 h-8 bg-primary/5 rounded-bl-full" />
                     <Award className="w-8 h-8 text-primary" />
                     <div>
-                      <p className="text-sm font-bold">First Steps</p>
-                      <p className="text-xs text-muted-foreground">Enrolled & Active</p>
+                      <p className="text-sm font-bold">First steps node</p>
+                      <p className="text-xs text-muted-foreground font-mono text-primary/80">// ENROLLED_&_ACTIVE</p>
                     </div>
                   </div>
                   
-                  {/* Se deblochează la 5 cursuri terminate */}
-                  {user.completedCourses.length >= 5 && (
+                  {/* Fixed: looks exactly for the string "Knowledge Seeker" */}
+                  {user.badges?.includes("Knowledge Seeker") && (
                     <div className="p-4 bg-muted/30 border border-amber-500/20 rounded-xl flex items-center gap-3 relative overflow-hidden">
                       <div className="absolute top-0 right-0 w-8 h-8 bg-amber-500/5 rounded-bl-full" />
                       <Award className="w-8 h-8 text-amber-500" />
                       <div>
                         <p className="text-sm font-bold">Knowledge Seeker</p>
-                        <p className="text-xs text-muted-foreground">5 Cursuri terminate</p>
+                        <p className="text-xs text-muted-foreground font-mono text-amber-500/80">// GRANTED_BY_ROOT</p>
                       </div>
                     </div>
                   )}
 
-                  {/* Se deblochează la 10 cursuri terminate */}
-                  {user.completedCourses.length >= 10 && (
+                  {/* Fixed: looks exactly for the string "Elite Champion" */}
+                  {user.badges?.includes("Elite Champion") && (
                     <div className="p-4 bg-muted/30 border border-purple-500/20 rounded-xl flex items-center gap-3 relative overflow-hidden">
                       <div className="absolute top-0 right-0 w-8 h-8 bg-purple-500/5 rounded-bl-full" />
                       <Award className="w-8 h-8 text-purple-500" />
                       <div>
                         <p className="text-sm font-bold">Elite Champion</p>
-                        <p className="text-xs text-muted-foreground">10 Cursuri terminate</p>
+                        <p className="text-xs text-muted-foreground font-mono text-purple-500/80">// MATRIX_OVERLORD</p>
                       </div>
                     </div>
                   )}
@@ -297,16 +314,30 @@ const AccountPanel = () => {
               )}
             </div>
 
-            {/* Secțiunea de Active Learning Tracks */}
+            {/* Active learning tracks section - synchronized*/}
             <div className="p-6 rounded-2xl border border-border bg-card space-y-4">
               <h3 className="text-sm font-bold font-mono uppercase tracking-wider text-muted-foreground flex items-center gap-2">
                 <BookOpen className="w-4 h-4 text-primary" /> Active Learning Tracks
               </h3>
-              
-              {user.enrolledCourses && user.enrolledCourses.length > 0 ? (
-                <div className="p-4 bg-muted/30 border border-border rounded-xl">
-                  <p className="text-xs font-mono text-primary font-bold uppercase tracking-wider">System pipeline active</p>
-                  <p className="text-sm text-foreground mt-1">You are currently tracking {user.enrolledCourses.length} course nodes.</p>
+
+              {(user.enrolledCourses && user.enrolledCourses.length > 0) || localStorage.getItem("learninghub_selected_course") ? (
+                <div className="p-4 bg-muted/30 border border-primary/20 rounded-xl relative overflow-hidden">
+                  <div className="absolute top-0 right-0 w-16 h-16 bg-primary/5 rounded-bl-full pointer-events-none" />
+                  <p className="text-xs font-mono text-primary font-bold uppercase tracking-wider">// SYSTEM_PIPELINE_ACTIVE</p>
+                  <div className="text-sm text-foreground mt-1 leading-relaxed">
+                    {localStorage.getItem("learninghub_selected_course") ? (
+                      <>
+                        User initialized course node:{" "}
+                        <span className="font-mono text-primary font-bold block sm:inline mt-0.5 sm:mt-0">
+                          {localStorage.getItem("learninghub_selected_course").startsWith("6a3ace") 
+                            ? "Build your own OpenClaw AI Agent" 
+                            : "Active development matrix node"}
+                        </span>
+                      </>
+                    ) : (
+                      <>Actively tracking {user.enrolledCourses.length} course nodes inside the cluster database.</>
+                    )}
+                  </div>
                 </div>
               ) : (
                 <div className="text-center py-8 border border-dashed border-border rounded-xl bg-muted/10">
@@ -316,7 +347,7 @@ const AccountPanel = () => {
                 </div>
               )}
             </div>
-
+              
           </div>
         </div>
 

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Zap, Menu, X, Moon, Sun, Terminal } from "lucide-react"; // Am adăugat și o pictogramă de Terminal pentru vibe
+import { Zap, Menu, X, Moon, Sun, Terminal, ShieldAlert } from "lucide-react"; 
 import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/context/ThemeContext";
@@ -11,7 +11,7 @@ const Navbar = ({ onViewChange, currentView }) => {
   
   const { theme, toggleTheme } = useTheme();
   const authContextProps = useAuth(); 
-  const { user } = authContextProps; // Extragem user-ul direct pentru verificări rapide
+  const { user } = authContextProps; 
 
   useEffect(() => {
     const handleScroll = () => {
@@ -21,10 +21,9 @@ const Navbar = ({ onViewChange, currentView }) => {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Ancorele standard care rămân doar pentru Landing Page
+
   const navLinks = [
     { name: "Courses", href: "#courses" },
-    { name: "Instructors", href: "#instructors"},
     { name: "Prices", href: "#pricing" },
     { name: "FAQ", href: "#faq" },
   ];
@@ -70,25 +69,38 @@ const Navbar = ({ onViewChange, currentView }) => {
         </div>
 
         {/* Desktop Navigation Links */}
-        <div className="hidden md:flex items-center gap-8">
-          {/* Link-ul de Cursuri (Ancoră) */}
+        <div className="hidden md:flex items-center gap-6 font-mono">
+          {/* Hook for course links */}
           <a
             href="#courses"
             onClick={(e) => handleAnchorClick(e, "#courses")}
             className={cn(
-              "text-sm font-medium transition-colors hover:text-primary",
+              "text-xs font-bold uppercase tracking-wider transition-colors hover:text-primary",
               currentView === "home" ? "text-muted-foreground" : "text-foreground/70"
             )}
           >
             Courses
           </a>
 
-          {/* DYNAMIC TRIGGER: Link direct către StudentConsole, vizibil doar când ești LOGAT */}
+          {/* DYNAMIC TRIGGER: ADMIN CONSOLE BUTTON (Visible only for user.role === "admin") */}
+          {user && user.role?.toLowerCase() === "admin" && (
+            <button 
+              onClick={() => onViewChange("admin")} 
+              className={cn(
+                "text-[11px] font-bold uppercase tracking-wider transition-all duration-300 text-red-400 bg-red-500/5 px-3 py-1.5 rounded-xl border border-red-500/20 hover:bg-red-500/10 cursor-pointer flex items-center gap-1.5 shadow-md shadow-red-500/5 animate-pulse hover:animate-none",
+                currentView === "admin" && "bg-red-500/20 border-red-500/40 text-red-400 animate-none shadow-[0_0_15px_rgba(239,68,68,0.05)]"
+              )}
+            >
+              <ShieldAlert className="w-3.5 h-3.5 stroke-[2.5]" /> // ROOT_CORE
+            </button>
+          )}
+
+          {/* DYNAMIC TRIGGER: Student Console */}
           {user && (
             <button 
               onClick={() => onViewChange("dashboard")} 
               className={cn(
-                "text-sm font-medium transition-colors hover:text-primary-foreground text-primary bg-primary/10 px-3 py-1.5 rounded-lg border border-primary/20 hover:bg-primary cursor-pointer flex items-center gap-1.5 shadow-sm shadow-primary/10",
+                "text-xs font-bold uppercase tracking-wider transition-colors hover:text-primary-foreground text-primary bg-primary/10 px-3 py-1.5 rounded-xl border border-primary/20 hover:bg-primary cursor-pointer flex items-center gap-1.5 shadow-sm shadow-primary/10",
                 currentView === "dashboard" && "bg-primary text-primary-foreground border-primary"
               )}
             >
@@ -96,14 +108,14 @@ const Navbar = ({ onViewChange, currentView }) => {
             </button>
           )}
 
-          {/* Restul ancorelor din listă */}
+          {/* Rest of the anchors */}
           {navLinks.slice(1).map((link) => (
             <a
               key={link.name}
               href={link.href}
               onClick={(e) => handleAnchorClick(e, link.href)}
               className={cn(
-                "text-sm font-medium transition-colors hover:text-primary",
+                "text-xs font-bold uppercase tracking-wider transition-colors hover:text-primary",
                 currentView === "home" ? "text-muted-foreground" : "text-foreground/70"
               )}
             >
@@ -147,16 +159,26 @@ const Navbar = ({ onViewChange, currentView }) => {
           isMobileMenuOpen ? "translate-x-0 opacity-100" : "translate-x-full opacity-0 pointer-events-none",
         )}
       >
-        {/* Link Cursuri pe Mobil */}
+        {/* Course links for mobile */}
         <a
           href="#courses"
           onClick={(e) => handleAnchorClick(e, "#courses")}
-          className="text-2xl font-bold text-foreground"
+          className="text-2xl font-bold text-foreground font-mono"
         >
           Courses
         </a>
 
-        {/* DYNAMIC TRIGGER MOBIL: Devine un link mare text dacă e logat */}
+        {/* DYNAMIC TRIGGER MOBIL: Admin Access Link */}
+        {user && user.role?.toLowerCase() === "admin" && (
+          <button 
+            onClick={() => { setIsMobileMenuOpen(false); onViewChange("admin"); }}
+            className="text-left text-2xl font-black font-mono text-red-400 uppercase tracking-wide flex items-center gap-2 cursor-pointer"
+          >
+            🛑 // Root Operator Console
+          </button>
+        )}
+
+        {/* DYNAMIC TRIGGER MOBIL */}
         {user && (
           <button 
             onClick={() => { setIsMobileMenuOpen(false); onViewChange("dashboard"); }}
@@ -166,13 +188,13 @@ const Navbar = ({ onViewChange, currentView }) => {
           </button>
         )}
 
-        {/* Restul ancorelor pe Mobil */}
+        {/* Rest of anchors for mobile */}
         {navLinks.slice(1).map((link) => (
           <a
             key={link.name}
             href={link.href}
             onClick={(e) => handleAnchorClick(e, link.href)}
-            className="text-2xl font-bold text-foreground"
+            className="text-2xl font-bold text-foreground font-mono"
           >
             {link.name}
           </a>

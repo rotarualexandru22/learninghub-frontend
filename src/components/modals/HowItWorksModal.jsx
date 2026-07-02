@@ -1,11 +1,10 @@
 import React from "react";
-import { createPortal } from "react-dom"; // <--- Importul magic pentru Portals
+import { createPortal } from "react-dom"; 
 import { X, HelpCircle, User, GraduationCap, Award, ArrowRight } from "lucide-react";
 
 const HowItWorksModal = ({ isOpen, onClose, onAction }) => {
   if (!isOpen) return null;
 
-  // Codul modalului curat, mutat direct la nivel de document body
   return createPortal(
     <div className="fixed inset-0 z-99999 flex items-center justify-center p-4 bg-zinc-950/80 backdrop-blur-md">
       <div className="bg-zinc-900 w-full max-w-xl rounded-2xl border border-zinc-800 p-8 shadow-2xl relative space-y-6 text-zinc-100">
@@ -76,7 +75,7 @@ const HowItWorksModal = ({ isOpen, onClose, onAction }) => {
 
       </div>
     </div>,
-    document.body // <--- Îl injectăm direct în body, tăiem legătura cu înălțimea de 19.000px!
+    document.body // Injected directly in the body
   );
 };
 

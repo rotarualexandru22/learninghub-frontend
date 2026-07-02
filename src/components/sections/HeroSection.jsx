@@ -6,25 +6,24 @@ import axios from "axios";
 import { cn } from "@/lib/utils";
 
 const HeroSection = ({ onViewChange }) => {
-  // Am extras doar proprietățile de bază din contextul global
   const { openLogin, user } = useAuth();
 
-  // Local state pentru formularul de înregistrare
+  // Local state for register form
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   
-  // CORECTAT: Adăugat state local pentru controlul deschiderii modalului extern
+  // Added local state for the control of the external modal
   const [isHowItWorksOpen, setIsHowItWorksOpen] = useState(false);
 
-  // State pentru gestionarea statusului Axios
+  // States for handling the Axios status
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
 
-  // Smooth scroll handler către secțiunea de cursuri
+  // Smooth scroll handler for courses section
   const handleScrollToCourses = () => {
     const element = document.getElementById("courses");
     if (element) {
@@ -32,12 +31,12 @@ const HeroSection = ({ onViewChange }) => {
     }
   };
 
-  // Handler pentru butonul principal din stânga
+  // Handler for the main left button
   const handleMainButtonClick = () => {
     if (user) {
-      onViewChange("account"); // Logat -> Dashboard
+      onViewChange("account"); // Signed in -> Dashboard
     } else {
-      handleScrollToCourses(); // Nelogat -> Smooth scroll la cursuri (UX curat)
+      handleScrollToCourses(); // Signed out -> Smooth scroll to courses
     }
   };
 
@@ -153,7 +152,7 @@ const HeroSection = ({ onViewChange }) => {
             </button>
 
             <button 
-              // CORECTAT: Dacă utilizatorul nu e logat, activăm starea care deschide modalul izolat
+              // If the user is not logged, activate the state that opens the isolated modal
               onClick={user ? handleScrollToCourses : () => setIsHowItWorksOpen(true)}
               className="w-full sm:w-auto flex items-center justify-center gap-3 py-4 px-10 rounded-xl border-2 border-foreground font-bold text-foreground hover:bg-foreground hover:text-background transition-all hover:cursor-pointer"
             >
@@ -325,7 +324,6 @@ const HeroSection = ({ onViewChange }) => {
         )}
       </div>
 
-      {/* CORECTAT: Răndam noua componentă complet decuplată și izolată aici, la baza tag-ului principal al secțiunii */}
       <HowItWorksModal 
         isOpen={isHowItWorksOpen} 
         onClose={() => setIsHowItWorksOpen(false)} 

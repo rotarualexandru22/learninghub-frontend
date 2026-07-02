@@ -21,7 +21,7 @@ const NavAuthZone = ({
     onViewChange("home");
   };
 
-  // --- VARIANTĂ PENTRU MENIUL DE MOBIL ---
+  // Nobile navigation
   if (isMobile) {
     return (
       <div className="flex flex-col gap-4 mt-auto">
@@ -71,13 +71,13 @@ const NavAuthZone = ({
           </>
         )}
 
-        {/* Modalul de Confirmare injectat local */}
+        {/* Confirmation modal locally injected */}
         {showLogoutConfirm && <ConfirmModal onConfirm={handleFinalSignOut} onCancel={() => setShowLogoutConfirm(false)} />}
       </div>
     );
   }
 
-  // --- VARIANTĂ PENTRU DESKTOP ---
+  // --- DESKTOP VARIANT ---
   return (
     <div className="flex items-center gap-4">
       <button
@@ -132,15 +132,13 @@ const NavAuthZone = ({
         </>
       )}
 
-      {/* Modalul de Confirmare injectat local */}
+      {/* Confirmation modal locally injected */}
       {showLogoutConfirm && <ConfirmModal onConfirm={handleFinalSignOut} onCancel={() => setShowLogoutConfirm(false)} />}
     </div>
   );
 };
 
-// Sub-componentă internă reparată structural pentru fixare absolută pe ecran
 const ConfirmModal = ({ onConfirm, onCancel }) => (
-  // REPARAT: Adăugat explicit coordinates top-0 left-0, w-screen, h-screen și clasa z-[100] arbitrară din Tailwind
   <div className="fixed top-0 left-0 w-screen h-screen z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
     <div className="w-full max-w-sm bg-background border border-border rounded-2xl p-6 shadow-2xl space-y-6 text-center animate-in zoom-in-95 duration-200 relative z-[110]">
       <div className="w-14 h-14 bg-destructive/10 border border-destructive/20 text-destructive rounded-full flex items-center justify-center mx-auto shadow-inner">

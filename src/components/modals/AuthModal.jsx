@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 const AuthModal = () => {
   const { isAuthOpen, authMode, setAuthMode, closeAuth, loginUser, logoutUser } = useAuth();
   
-  // STATS PENTRU DECLANȘAREA ANIMAȚIEI DE INTRODUCERE
+  // STATS FOR TRIGGERING INTRODUCTION ANIMATION
   const [animate, setAnimate] = useState(false);
 
   // Isolated Login States
@@ -38,7 +38,7 @@ const AuthModal = () => {
     setError("");
   };
 
-  // Trigger pentru rularea animației la deschidere
+  // Trigger for running the animation upon opening
   useEffect(() => {
     if (isAuthOpen) {
       const timer = setTimeout(() => setAnimate(true), 10);
@@ -48,12 +48,12 @@ const AuthModal = () => {
     }
   }, [isAuthOpen]);
 
-  // Șterge inputurile la switch între moduri
+  // Deleting inputs on switch between mods
   useEffect(() => {
     resetFormFields();
   }, [isAuthOpen, authMode]);
 
-  // Automatic Session Timeout (2 ore)
+  // Automatic Session Timeout (2 hours)
   useEffect(() => {
     const checkSessionExpiration = () => {
       const loginTime = localStorage.getItem("auth-login-time");
@@ -101,7 +101,6 @@ const AuthModal = () => {
 
     try {
       if (authMode === "login") {
-        // ✅ CORECTAT: Înlocuit localhost cu string dinamic
         const response = await axios.post(`${API_BASE_URL}/api/user/login`, { 
           email: loginEmail, 
           password: loginPassword 
@@ -118,7 +117,6 @@ const AuthModal = () => {
         }
         
       } else if (authMode === "register") {
-        // ✅ CORECTAT: Înlocuit localhost cu string dinamic
         await axios.post(`${API_BASE_URL}/api/user/register`, { 
           firstName, 
           lastName, 

@@ -182,7 +182,7 @@ const Instructors = () => {
                         </svg>
 
                       </button>
-                      {/* REPARAT: Adăugat Instagram */}
+                      {/* Added Instagram*/}
                       <button
                         className="p-2 rounded-full bg-white/10 hover:bg-white/20 transition-colors hover:cursor-pointer"
                         aria-label={`Instagram ${featured.name}`}
@@ -212,7 +212,6 @@ const Instructors = () => {
                 <img
                   src={ins.image}
                   alt={ins.name}
-                  // REPARAT (Elena Pop / Sarah Jenkins): Am aplicat selectiv object-[center_15%] doar pentru Sarah pentru a urca imaginea în cadru și a-i evidenția chipul complet.
                   className={cn(
                     "w-full h-full object-cover group-hover:scale-105 transition-transform duration-700",
                     ins.name === "Sarah Jenkins" ? "object-[center_15%]" : "object-top"
@@ -289,7 +288,7 @@ const Instructors = () => {
                         </svg>
 
                       </button>
-                      {/* REPARAT: Adăugat Instagram și pe cardurile secundare */}
+                      {/* Added Instagram */}
                       <button
                         className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 transition-colors hover:cursor-pointer"
                         aria-label={`Instagram ${ins.name}`}

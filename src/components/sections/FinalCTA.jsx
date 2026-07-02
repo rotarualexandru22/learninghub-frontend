@@ -3,7 +3,6 @@ import { Sparkles, CheckCircle2, ArrowRight } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 
 const FinalCTA = ({ onViewChange }) => {
-  // REPARAT: Am extras openRegister din AuthContext pentru a trimite utilizatorul pe formularul corect
   const { user, openRegister, openLogin } = useAuth();
 
   const trustBadges = [
@@ -20,11 +19,10 @@ const FinalCTA = ({ onViewChange }) => {
         console.warn("LearningHub Engine System Warning: 'onViewChange' prop is missing or undefined inside FinalCTA component node.");
       }
     } else {
-      // REPARAT: Când dă click pe "Create free account", deschidem direct formularul de register, nu login-ul!
       if (openRegister) {
         openRegister();
       } else {
-        // Fallback în caz de urgență
+        // Emergency fallback
         openLogin();
       }
     }
@@ -67,7 +65,6 @@ const FinalCTA = ({ onViewChange }) => {
 
           {/* Button Actions and Trust Badges */}
           <div className="flex flex-col items-center gap-10">
-            {/* REPARAT: Curățat HTML-ul, lăsat doar un singur tag de button interactiv de la început */}
             <button 
               onClick={handleActionClick}
               className="group relative w-full sm:w-auto bg-background text-foreground text-base font-bold py-4 px-10 rounded-xl flex items-center justify-center transition-all transform hover:-translate-y-1 active:scale-[0.98] active:translate-y-0.5 shadow-xl hover:shadow-2xl hover:cursor-pointer"

@@ -1,16 +1,16 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 
-// Creăm contextul fără definiții de tipuri
+// Creating the context without type definitions
 const ThemeContext = createContext();
 
 export const ThemeProvider = ({ children }) => {
-  // Inițializăm starea verificând localStorage
+  // Initializing state by verifying localStorage
   const [theme, setTheme] = useState(() => {
     const saved = localStorage.getItem("theme");
-    return saved || "light"; // Default pe 'light', sau 'dark' dacă preferi
+    return saved || "light"; 
   });
 
-  // Aplicăm clasa pe <html> (documentElement) ori de câte ori se schimbă tema
+  // Applying the class to <html> every time the theme changes
   useEffect(() => {
     const root = window.document.documentElement;
     root.classList.remove("light", "dark");
@@ -18,7 +18,7 @@ export const ThemeProvider = ({ children }) => {
     localStorage.setItem("theme", theme);
   }, [theme]);
 
-  // Funcția de toggle
+  // Toggle function
   const toggleTheme = () => {
     setTheme((prev) => (prev === "light" ? "dark" : "light"));
   };
