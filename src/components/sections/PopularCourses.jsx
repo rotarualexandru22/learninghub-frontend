@@ -10,6 +10,7 @@ const PopularCourses = ({ onViewChange, setSelectedCourseId }) => {
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("All");
+  const [enrollError, setEnrollError] = useState("");
 
   const categories = ["All", "Development"];
 
@@ -49,12 +50,13 @@ const PopularCourses = ({ onViewChange, setSelectedCourseId }) => {
       return;
     }
 
+    setEnrollError("");
     try {
-      const token = localStorage.getItem("learninghub_token") || "";
+      const token = localStorage.getItem("auth-token") || "";
       const response = await axios.post(
         `${API_BASE_URL}/api/courses/${courseId}/enroll`,
         {},
-        { headers: { Authorization: `Bearer ${token}` } }
+        { headers: { "auth-token": token } }
       );
 
       if (response.data && response.data.user) {
@@ -64,11 +66,14 @@ const PopularCourses = ({ onViewChange, setSelectedCourseId }) => {
       }
     } catch (error) {
       console.error("Failed to execute course enrollment:", error);
-      // Fallback for local presentation
-      const currentEnrolled = user.enrolledCourses || [];
-      updateUserGlobal({ enrolledCourses: [...currentEnrolled, courseId] });
-      if (setSelectedCourseId) setSelectedCourseId(courseId);
-      if (onViewChange) onViewChange("video-player");
+      // verifyToken answers 401 without a token and 400 "Invalid token!" for an expired one
+      const { status, data } = error.response || {};
+      if (status === 401 || data?.message === "Invalid token!") {
+        setEnrollError("Your session has expired. Please sign in again.");
+        openLogin();
+      } else {
+        setEnrollError("Enrollment failed. Please try again in a moment.");
+      }
     }
   };
 
@@ -116,6 +121,10 @@ const PopularCourses = ({ onViewChange, setSelectedCourseId }) => {
             </button>
           ))}
         </div>
+
+        {enrollError && (
+          <p role="alert" className="text-sm font-mono text-red-500">{enrollError}</p>
+        )}
 
         {/* Grid Ledger */}
         {loading ? (

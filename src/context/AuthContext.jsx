@@ -68,7 +68,9 @@ export const AuthProvider = ({ children }) => {
       if (response.data) {
         const freshUserData = {
           ...response.data,
-          id: response.data._id || response.data.id
+          id: response.data._id || response.data.id,
+          // The profile returns full course objects; the app works with their ids
+          enrolledCourses: (response.data.enrolledCourses || []).map(course => course?._id || course)
         };
         delete freshUserData.password;
 

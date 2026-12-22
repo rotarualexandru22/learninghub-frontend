@@ -83,7 +83,7 @@ const AuthModal = () => {
       const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,6}$/;
       if (!emailRegex.test(targetEmail)) {
         setError("Please enter a valid email address.");
-        loading.false();
+        setLoading(false);
         return;
       }
 

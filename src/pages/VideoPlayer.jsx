@@ -1,7 +1,29 @@
 import React, { useState, useEffect, useRef } from "react";
+import axios from "axios";
 import { ArrowLeft, Play, Pause, CheckCircle, BookOpen, Volume2, VolumeX, Maximize } from "lucide-react";
+import { API_BASE_URL } from "../../apiUrl";
+import { useAuth } from "@/context/AuthContext";
 
-const VideoPlayer = ({ onViewChange }) => {
+// Seconds of new watch time collected before they are sent to the server
+const SAVE_EVERY_SECONDS = 10;
+// Same share as COMPLETION_RATIO in the backend's routes/progress.js
+const COMPLETION_RATIO = 0.8;
+
+const readJson = (key, fallback) => {
+  try {
+    return JSON.parse(localStorage.getItem(key)) ?? fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+const VideoPlayer = ({ courseId, onViewChange }) => {
+  const { user, refreshUserData } = useAuth();
+  const userId = user?.id || user?._id;
+  const canSync = Boolean(userId && courseId);
+  // Progress kept in the browser belongs to one user and one course
+  const storageKey = (name) => `${name}:${userId || "guest"}:${courseId || "none"}`;
+
   const videoPoster = "https://i.ytimg.com/vi/hIh2O9OL69o/maxresdefault.jpg";
   const cloudVideoUrl = "https://www.dropbox.com/scl/fi/zaoagczw5acfdxvik1rmu/coding.mp4?rlkey=m3yd2mqd7ruuawpuvp3jv2cvs&raw=1";
 
@@ -15,36 +37,71 @@ const VideoPlayer = ({ onViewChange }) => {
 
   const [currentLesson, setCurrentLesson] = useState(lessons[0]);
   
-  const [userProgress, setUserProgress] = useState(() => {
-    const saved = localStorage.getItem("completed_lessons");
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [userProgress, setUserProgress] = useState(() => readJson(storageKey("completed_lessons"), []));
+  const [saveFailed, setSaveFailed] = useState(false);
   
   const [isPlaying, setIsPlaying] = useState(false);
   const [volume, setVolume] = useState(0.8);
   const [isMuted, setIsMuted] = useState(false);
   
   const [currentTime, setCurrentTime] = useState(() => {
-    const savedTime = localStorage.getItem(`lesson_time_${lessons[0]._id}`);
+    const savedTime = localStorage.getItem(storageKey(`lesson_time_${lessons[0]._id}`));
     return savedTime ? parseFloat(savedTime) : lessons[0].startTimestamp;
   });
   
-  const [watchedSecondsMap, setWatchedSecondsMap] = useState(() => {
-    const savedMap = localStorage.getItem("watched_seconds_map");
-    return savedMap ? JSON.parse(savedMap) : {};
-  });
+  const [watchedSecondsMap, setWatchedSecondsMap] = useState(() => readJson(storageKey("watched_seconds_map"), {}));
 
   const [centerIcon, setCenterIcon] = useState({ visible: false, type: "play" });
   
   const videoRef = useRef(null);
   const containerRef = useRef(null); 
-  const progressIntervalRef = useRef(null);
+  const pendingSecondsRef = useRef({}); // Watch time per lesson not yet saved on the server
+  const savingRef = useRef(false);
 
   const formatTime = (seconds) => {
     const mins = Math.floor(seconds / 60);
     const secs = Math.floor(seconds % 60);
     return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
   };
+
+  // Sends the unsaved watch time of every lesson. Whatever fails stays pending for the next attempt.
+  const saveProgress = async () => {
+    if (!canSync || savingRef.current) return;
+    savingRef.current = true;
+    const headers = { "auth-token": localStorage.getItem("auth-token") || "" };
+
+    try {
+      for (const lessonId of Object.keys(pendingSecondsRef.current)) {
+        const increment = pendingSecondsRef.current[lessonId];
+        if (!increment) continue;
+
+        const { data } = await axios.post(`${API_BASE_URL}/api/progress/update`, {
+          courseId,
+          lessonId,
+          currentTime: parseFloat(localStorage.getItem(storageKey(`lesson_time_${lessonId}`))) || 0,
+          increment
+        }, { headers });
+
+        pendingSecondsRef.current[lessonId] -= increment;
+        const unsaved = pendingSecondsRef.current[lessonId];
+        setWatchedSecondsMap(prev => ({ ...prev, [lessonId]: Math.floor(data.totalWatched) + unsaved }));
+        if (data.completed) {
+          setUserProgress(prev => prev.includes(lessonId) ? prev : [...prev, lessonId]);
+        }
+        if (data.courseCompleted) refreshUserData();
+      }
+      setSaveFailed(false);
+    } catch (error) {
+      console.error("Progress could not be saved:", error.message);
+      setSaveFailed(true);
+    } finally {
+      savingRef.current = false;
+    }
+  };
+
+  // Always points at the latest version, so timers and cleanups never use old state
+  const saveProgressRef = useRef(saveProgress);
+  useEffect(() => { saveProgressRef.current = saveProgress; });
 
   const handleLessonChange = (lesson) => {
     if (videoRef.current && isPlaying) {
@@ -53,7 +110,7 @@ const VideoPlayer = ({ onViewChange }) => {
     setIsPlaying(false);
     setCurrentLesson(lesson);
 
-    const savedTime = localStorage.getItem(`lesson_time_${lesson._id}`);
+    const savedTime = localStorage.getItem(storageKey(`lesson_time_${lesson._id}`));
     const targetPos = savedTime ? parseFloat(savedTime) : lesson.startTimestamp;
     
     setCurrentTime(targetPos);
@@ -65,7 +122,7 @@ const VideoPlayer = ({ onViewChange }) => {
 
     const handleLoadedMetadata = () => {
     if (videoRef.current) {
-      const savedTime = localStorage.getItem(`lesson_time_${currentLesson._id}`);
+      const savedTime = localStorage.getItem(storageKey(`lesson_time_${currentLesson._id}`));
       if (savedTime) {
         const targetTime = parseFloat(savedTime);
         videoRef.current.currentTime = targetTime;
@@ -97,7 +154,7 @@ const VideoPlayer = ({ onViewChange }) => {
     
     videoRef.current.currentTime = targetTime;
     setCurrentTime(targetTime);
-    localStorage.setItem(`lesson_time_${currentLesson._id}`, targetTime);
+    localStorage.setItem(storageKey(`lesson_time_${currentLesson._id}`), targetTime);
   };
 
   const handleVolumeChange = (e) => {
@@ -148,7 +205,7 @@ const VideoPlayer = ({ onViewChange }) => {
     }
 
     setCurrentTime(currentReal);
-    localStorage.setItem(`lesson_time_${currentLesson._id}`, currentReal);
+    localStorage.setItem(storageKey(`lesson_time_${currentLesson._id}`), currentReal);
   };
 
  // ⌨️ HOTKEYS IMPLEMENTATION (Space, F, ArrowLeft, ArrowRight)
@@ -192,37 +249,69 @@ useEffect(() => {
   return () => document.removeEventListener("keydown", handleKeyDown);
 }, [isPlaying, currentLesson, currentTime]); 
 
+  // Restore what the server has saved for this user and course
   useEffect(() => {
-    if (!isPlaying) {
-      if (progressIntervalRef.current) clearInterval(progressIntervalRef.current);
-      return;
-    }
+    if (!canSync) return;
+    let ignore = false;
 
-    progressIntervalRef.current = setInterval(() => {
-      setWatchedSecondsMap((prevMap) => {
-        const currentSeconds = prevMap[currentLesson._id] || 0;
-        const updatedSeconds = currentSeconds + 1;
-        const newMap = { ...prevMap, [currentLesson._id]: updatedSeconds };
-        
-        localStorage.setItem("watched_seconds_map", JSON.stringify(newMap));
+    const loadProgress = async () => {
+      try {
+        const headers = { "auth-token": localStorage.getItem("auth-token") || "" };
+        const { data } = await axios.get(`${API_BASE_URL}/api/progress/${courseId}`, { headers });
+        if (ignore) return;
 
-        const totalLessonDuration = currentLesson.endTimestamp - currentLesson.startTimestamp;
-        const effectiveProgressRatio = updatedSeconds / totalLessonDuration;
+        const watched = {};
+        data.forEach(({ lessonId, totalWatchedSeconds, lastPlayedTime }) => {
+          const unsaved = pendingSecondsRef.current[lessonId] || 0;
+          watched[lessonId] = Math.floor(totalWatchedSeconds) + unsaved;
+          if (!unsaved) localStorage.setItem(storageKey(`lesson_time_${lessonId}`), lastPlayedTime);
+        });
+        setWatchedSecondsMap({ ...pendingSecondsRef.current, ...watched });
+        setUserProgress(data.filter(item => item.completed).map(item => item.lessonId));
 
-        if (effectiveProgressRatio >= 0.80 && !userProgress.includes(currentLesson._id)) {
-          const newProgress = [...userProgress, currentLesson._id];
-          setUserProgress(newProgress);
-          localStorage.setItem("completed_lessons", JSON.stringify(newProgress));
+        const position = data.find(item => item.lessonId === currentLesson._id)?.lastPlayedTime;
+        if (position !== undefined && videoRef.current?.paused) {
+          videoRef.current.currentTime = position;
+          setCurrentTime(position);
         }
+      } catch (error) {
+        console.error("Saved progress could not be loaded:", error.message);
+      }
+    };
 
-        return newMap;
-      });
+    loadProgress();
+    return () => { ignore = true; };
+    // Runs once per user and course; switching lessons must not reload it
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canSync, userId, courseId]);
+
+  // Browser copy, used by guests and shown until the server answers
+  useEffect(() => {
+    localStorage.setItem(storageKey("watched_seconds_map"), JSON.stringify(watchedSecondsMap));
+    localStorage.setItem(storageKey("completed_lessons"), JSON.stringify(userProgress));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [watchedSecondsMap, userProgress]);
+
+  // Count the seconds actually played, not the position in the video
+  useEffect(() => {
+    if (!isPlaying) return;
+    const lessonId = currentLesson._id;
+
+    const timer = setInterval(() => {
+      const video = videoRef.current;
+      if (!video || video.paused || video.readyState < 3) return; // Paused or still buffering
+
+      setWatchedSecondsMap(prev => ({ ...prev, [lessonId]: (prev[lessonId] || 0) + 1 }));
+      const pending = (pendingSecondsRef.current[lessonId] || 0) + 1;
+      pendingSecondsRef.current[lessonId] = pending;
+      if (pending >= SAVE_EVERY_SECONDS) saveProgressRef.current();
     }, 1000);
 
     return () => {
-      if (progressIntervalRef.current) clearInterval(progressIntervalRef.current);
+      clearInterval(timer);
+      saveProgressRef.current(); // Save on pause, on lesson change and when leaving the player
     };
-  }, [isPlaying, currentLesson, userProgress]);
+  }, [isPlaying, currentLesson._id]);
 
   const currentStart = currentLesson.startTimestamp;
   const currentEnd = currentLesson.endTimestamp;
@@ -235,6 +324,10 @@ useEffect(() => {
   const currentWatchedPercentage = currentLessonTotalDuration > 0 
     ? Math.min(Math.floor((totalSecondsWatchedInCurrent / currentLessonTotalDuration) * 100), 100)
     : 0;
+
+  // Signed-in users get completion from the server; guests are judged in the browser
+  const isLessonCompleted = (lesson) => userProgress.includes(lesson._id) || (!canSync &&
+    (watchedSecondsMap[lesson._id] || 0) >= (lesson.endTimestamp - lesson.startTimestamp) * COMPLETION_RATIO);
 
   // Dynamic math for bar style
    const progressTrackStyle = {
@@ -331,7 +424,8 @@ useEffect(() => {
               <span>Status <span className="text-foreground/40 font-normal">//</span> <span className="text-foreground font-black">LIVE LINK</span></span>
             </div>
             <div className="font-bold tracking-wider text-right uppercase text-primary">
-              {userProgress.includes(currentLesson._id) ? "Module completed // 100% Verified" : `Progress: ${currentWatchedPercentage}% / Necessary 80%`}
+              {isLessonCompleted(currentLesson) ? "Module completed // 100% Verified" : `Progress: ${currentWatchedPercentage}% / Necessary 80%`}
+              {saveFailed && <span role="status" className="block text-red-500">Not saved yet // Retrying while you watch</span>}
             </div>
           </div>
 
@@ -355,7 +449,7 @@ useEffect(() => {
         
         <div className="space-y-3 flex-1">
           {lessons.map((lesson) => {
-            const completed = userProgress.includes(lesson._id);
+            const completed = isLessonCompleted(lesson);
             const active = currentLesson._id === lesson._id;
             return (
               <div

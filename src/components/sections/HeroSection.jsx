@@ -3,6 +3,7 @@ import { LucideRocket, Star, ArrowRight, Play, Mail, Lock, User, AtSign, Check, 
 import { useAuth } from "@/context/AuthContext";
 import HowItWorksModal from "../modals/HowItWorksModal";
 import axios from "axios";
+import { API_BASE_URL } from "../../../apiUrl";
 import { cn } from "@/lib/utils";
 
 const HeroSection = ({ onViewChange }) => {
@@ -64,7 +65,7 @@ const HeroSection = ({ onViewChange }) => {
     }
 
     try {
-      await axios.post("http://localhost:5000/api/user/register", {
+      await axios.post(`${API_BASE_URL}/api/user/register`, {
         firstName,
         lastName,
         username,
